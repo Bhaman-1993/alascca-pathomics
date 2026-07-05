@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alascca-pathomics"
+version = "0.2.0"
+description = "H&E-based prediction of ALASCCA aspirin eligibility in colorectal cancer"
+requires-python = ">=3.9"
+
+# Runtime dependencies are managed via requirements.txt (already installed).
+# This file exists so `pip install -e .` makes the `pathomics` package
+# importable from any working directory, including the scripts/ folder
+# and cloud GPU instances.
+
+[tool.setuptools]
+packages = ["pathomics"]

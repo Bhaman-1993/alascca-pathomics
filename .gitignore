@@ -1,0 +1,68 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+.pytest_cache/
+pytest-cache-files-*/
+.venv/
+venv/
+env/
+
+# Data — do NOT commit (11 GB of features + slides + labels)
+data/
+runs/
+figures/
+
+# Large slide / model artefacts
+*.svs
+*.ndpi
+*.tiff
+*.npy
+*.pt
+*.ckpt
+*.tar
+*.tar.gz
+
+# Local scratch / reviewer bundles / institutional submissions
+for_mo_review/
+for_ai_review/
+submission_package/
+word_outputs/
+alascca_collaboration/
+share/
+meeting/
+rithim_submission/
+
+# Zip archives (all outputs, not source)
+*.zip
+
+# HuggingFace credentials — never commit
+hf_token
+.huggingface/
+huggingface_token
+*.env
+
+# OS / editor metadata
+.DS_Store
+._*
+Thumbs.db
+.Rhistory
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local drafts / working docs that shouldn't be public
+outreach_emails.md
+emails_to_send.md
+paper_phase_plan.md
+runpod_playbook.md
+v02_changelog.md
+alascca_pathomics_for_review.zip
+
+# Embargoed pre-registration content — will be added as a tagged release
+# after journal acceptance and OSF embargo lift. Until then, keep local only.
+manuscript_draft.md
+study_protocol.md
+osf_preregistration.md

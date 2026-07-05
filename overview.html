@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AI Pathomics for ALASCCA — Architecture Overview</title>
+<style>
+  :root {
+    --bg: #0e1014;
+    --panel: #161922;
+    --panel-2: #1e2230;
+    --border: #2a2f3d;
+    --ink: #e7eaf0;
+    --muted: #9aa3b6;
+    --accent: #7aa2ff;
+    --accent-2: #ffb86b;
+    --good: #79e0a2;
+    --b: #c08aff;
+    --a: #ff8aa9;
+    --bad: #6b7280;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", sans-serif;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 28px 64px;
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+  h2 {
+    font-size: 16px;
+    font-weight: 600;
+    margin: 36px 0 12px;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+  .subtitle {
+    color: var(--muted);
+    font-size: 13.5px;
+    margin-bottom: 22px;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    margin-bottom: 18px;
+  }
+  .panel.tight { padding: 14px 16px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .row > * { flex: 1 1 240px; min-width: 0; }
+  .stat {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .stat .k { color: var(--muted); font-size: 12px; }
+  .stat .v { font-size: 18px; font-weight: 600; margin-top: 4px; }
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    margin-right: 4px;
+  }
+  .pill.a { color: var(--a); border-color: rgba(255,138,169,0.3); }
+  .pill.b { color: var(--b); border-color: rgba(192,138,255,0.3); }
+  .pill.good { color: var(--good); border-color: rgba(121,224,162,0.3); }
+  .pill.acc { color: var(--accent); border-color: rgba(122,162,255,0.3); }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; }
+  .codon-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .codon-grid .domain {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .codon-grid .domain .label {
+    font-size: 11.5px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    margin-bottom: 6px;
+  }
+  table.alascca {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.alascca th, table.alascca td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: top;
+  }
+  table.alascca th {
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  table.alascca td.gene { font-family: ui-monospace, "SF Mono", monospace; color: var(--accent); }
+  .footer {
+    color: var(--muted);
+    font-size: 12px;
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .stage-note { color: var(--muted); font-size: 12.5px; margin-top: 6px; }
+  ul.compact { margin: 6px 0; padding-left: 20px; }
+  ul.compact li { margin: 3px 0; }
+  .tag-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .arrow { color: var(--muted); margin: 0 6px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>AI Pathomics for ALASCCA-style Aspirin Eligibility</h1>
+  <div class="subtitle">
+    H&amp;E whole-slide images → predicted PI3K-pathway alteration → ALASCCA Group A / B / not-eligible.
+    <span class="pill">Research only</span>
+    <span class="pill">Confirm by NGS</span>
+  </div>
+
+  <!-- TOP STATS -->
+  <div class="row">
+    <div class="stat">
+      <div class="k">Data source</div>
+      <div class="v">TCGA-COAD + READ</div>
+      <div class="stage-note">~660 patients with diagnostic SVS + open MAF</div>
+    </div>
+    <div class="stat">
+      <div class="k">Backbone</div>
+      <div class="v">UNI2 ViT-H/14</div>
+      <div class="stage-note">Frozen, 1536-d patch features</div>
+    </div>
+    <div class="stat">
+      <div class="k">Aggregator</div>
+      <div class="v">Gated Attention MIL</div>
+      <div class="stage-note">~1.77M trainable parameters</div>
+    </div>
+    <div class="stat">
+      <div class="k">Decision</div>
+      <div class="v">Group A / B / —</div>
+      <div class="stage-note">Aspirin 160 mg PO × 3 yr (per ALASCCA)</div>
+    </div>
+  </div>
+
+  <!-- PIPELINE -->
+  <h2>Pipeline</h2>
+  <div class="panel">
+    <svg viewBox="0 0 1100 320" width="100%" style="display:block; max-height:340px">
+      <defs>
+        <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="5"
+                orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9aa3b6"/>
+        </marker>
+        <linearGradient id="gA" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0%" stop-color="#1e2230"/>
+          <stop offset="100%" stop-color="#161922"/>
+        </linearGradient>
+      </defs>
+
+      <!-- Stage boxes -->
+      <g font-family="-apple-system, sans-serif" font-size="13" fill="#e7eaf0">
+
+        <g>
+          <rect x="20" y="60" width="180" height="120" rx="10" ry="10"
+                fill="url(#gA)" stroke="#2a2f3d"/>
+          <text x="110" y="90" text-anchor="middle" font-weight="600">TCGA WSIs</text>
+          <text x="110" y="112" text-anchor="middle" fill="#9aa3b6" font-size="11.5">SVS @ 40×, ~1–3 GB</text>
+          <text x="110" y="134" text-anchor="middle" fill="#9aa3b6" font-size="11.5">Tile @ 20× / 256 px</text>
+          <text x="110" y="152" text-anchor="middle" fill="#9aa3b6" font-size="11.5">HSV-Otsu mask</text>
+          <text x="110" y="170" text-anchor="middle" fill="#9aa3b6" font-size="11.5">Macenko stain norm</text>
+        </g>
+
+        <g>
+          <rect x="240" y="60" width="180" height="120" rx="10" ry="10"
+                fill="url(#gA)" stroke="#2a2f3d"/>
+          <text x="330" y="90" text-anchor="middle" font-weight="600">UNI2 (frozen)</text>
+          <text x="330" y="112" text-anchor="middle" fill="#9aa3b6" font-size="11.5">ViT-H/14, 1.3B images</text>
+          <text x="330" y="132" text-anchor="middle" fill="#9aa3b6" font-size="11.5">→ 1,536-d / tile</text>
+          <text x="330" y="160" text-anchor="middle" fill="#7aa2ff" font-size="11.5">MahmoodLab/UNI2-h</text>
+        </g>
+
+        <g>
+          <rect x="460" y="40" width="200" height="160" rx="10" ry="10"
+                fill="url(#gA)" stroke="#2a2f3d"/>
+          <text x="560" y="68" text-anchor="middle" font-weight="600">Gated Attention MIL</text>
+          <text x="560" y="92" text-anchor="middle" fill="#9aa3b6" font-size="11.5">α = softmax(w·tanh(Uh)⊙σ(Vh))</text>
+          <text x="560" y="112" text-anchor="middle" fill="#9aa3b6" font-size="11.5">slide_emb = Σ αᵢ · proj(featᵢ)</text>
+          <line x1="478" y1="124" x2="642" y2="124" stroke="#2a2f3d"/>
+          <text x="560" y="144" text-anchor="middle" fill="#79e0a2" font-size="11.5">Multi-task heads</text>
+          <text x="560" y="162" text-anchor="middle" fill="#9aa3b6" font-size="11.5">PIK3CA · PIK3R1 · PTEN</text>
+          <text x="560" y="178" text-anchor="middle" fill="#9aa3b6" font-size="11.5">KRAS · BRAF V600E + group</text>
+        </g>
+
+        <g>
+          <rect x="700" y="60" width="180" height="120" rx="10" ry="10"
+                fill="url(#gA)" stroke="#2a2f3d"/>
+          <text x="790" y="90" text-anchor="middle" font-weight="600">ALASCCA decision</text>
+          <text x="790" y="112" text-anchor="middle" fill="#ff8aa9" font-size="11.5">Group A: hotspot PIK3CA</text>
+          <text x="790" y="132" text-anchor="middle" fill="#c08aff" font-size="11.5">Group B: PI3K-pathway</text>
+          <text x="790" y="152" text-anchor="middle" fill="#9aa3b6" font-size="11.5">Threshold + precedence</text>
+        </g>
+
+        <g>
+          <rect x="920" y="60" width="160" height="120" rx="10" ry="10"
+                fill="url(#gA)" stroke="#2a2f3d"/>
+          <text x="1000" y="90" text-anchor="middle" font-weight="600">NGS confirm</text>
+          <text x="1000" y="112" text-anchor="middle" fill="#9aa3b6" font-size="11.5">PIK3CA / PIK3R1 / PTEN</text>
+          <text x="1000" y="138" text-anchor="middle" fill="#79e0a2" font-size="11.5">Aspirin 160 mg</text>
+          <text x="1000" y="155" text-anchor="middle" fill="#79e0a2" font-size="11.5">PO × 3 yr</text>
+        </g>
+
+        <!-- arrows -->
+        <line x1="200" y1="120" x2="240" y2="120" stroke="#9aa3b6" marker-end="url(#arr)"/>
+        <line x1="420" y1="120" x2="460" y2="120" stroke="#9aa3b6" marker-end="url(#arr)"/>
+        <line x1="660" y1="120" x2="700" y2="120" stroke="#9aa3b6" marker-end="url(#arr)"/>
+        <line x1="880" y1="120" x2="920" y2="120" stroke="#9aa3b6" marker-end="url(#arr)"/>
+
+        <!-- training loss arrow -->
+        <line x1="700" y1="170" x2="700" y2="240" stroke="#9aa3b6" stroke-dasharray="4 3"/>
+        <line x1="700" y1="240" x2="240" y2="240" stroke="#9aa3b6" stroke-dasharray="4 3"/>
+        <line x1="240" y1="240" x2="240" y2="280" stroke="#9aa3b6" stroke-dasharray="4 3" marker-end="url(#arr)"/>
+        <text x="470" y="232" text-anchor="middle" fill="#9aa3b6" font-size="11">supervised loss (training only)</text>
+
+        <!-- MAF input -->
+        <g>
+          <rect x="150" y="265" width="180" height="40" rx="8" ry="8" fill="#1e2230" stroke="#2a2f3d"/>
+          <text x="240" y="289" text-anchor="middle" fill="#e7eaf0" font-size="12">TCGA MAF → ALASCCA labels</text>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <!-- ALASCCA GROUPS -->
+  <h2>ALASCCA group definitions</h2>
+  <div class="panel">
+    <div class="row">
+      <div>
+        <div style="margin-bottom:8px"><span class="pill a">Group A — hotspot PIK3CA</span></div>
+        <div class="stage-note">Missense mutations at any of six canonical PIK3CA codons:</div>
+        <div class="codon-grid">
+          <div class="domain">
+            <div class="label">Helical (exon 9)</div>
+            <div class="mono">E542 · E545 · Q546</div>
+          </div>
+          <div class="domain">
+            <div class="label">Kinase (exon 20)</div>
+            <div class="mono">M1043 · H1047 · G1049</div>
+          </div>
+        </div>
+        <div class="stage-note" style="margin-top:10px">Approx prevalence in CRC: ~14%</div>
+      </div>
+      <div>
+        <div style="margin-bottom:8px"><span class="pill b">Group B — other PI3K-pathway</span></div>
+        <div class="stage-note">Any deleterious somatic alteration in:</div>
+        <ul class="compact">
+          <li><span class="mono" style="color:var(--accent)">PIK3CA</span> non-hotspot (missense / nonsense / fs / splice)</li>
+          <li><span class="mono" style="color:var(--accent)">PIK3R1</span> deleterious</li>
+          <li><span class="mono" style="color:var(--accent)">PTEN</span> deleterious</li>
+        </ul>
+        <div class="stage-note" style="margin-top:10px">Approx prevalence in CRC: ~12%</div>
+      </div>
+      <div>
+        <div style="margin-bottom:8px"><span class="pill">Precedence</span></div>
+        <ul class="compact">
+          <li>If A &amp; B both present → assign <strong style="color:var(--a)">A</strong>.</li>
+          <li>Silent / 5′/3′-UTR variants are dropped.</li>
+          <li>Germline variants are dropped (somatic only).</li>
+          <li>Patients with no PI3K alteration → wild-type label.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- TARGETS -->
+  <h2>Multi-task targets &amp; expected AUC</h2>
+  <div class="panel tight">
+    <table class="alascca">
+      <thead>
+        <tr><th>Head</th><th>Type</th><th>Why</th><th>Literature AUC</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="gene">PIK3CA (any)</td><td>Binary</td>
+          <td>Most informative single gene; primary signal driving Group A.</td>
+          <td><span class="pill good">0.69 – 0.81</span></td>
+        </tr>
+        <tr>
+          <td class="gene">PIK3R1</td><td>Binary</td>
+          <td>Group B contributor. Sparse positives — noisy on its own.</td>
+          <td><span class="pill">0.55 – 0.70</span></td>
+        </tr>
+        <tr>
+          <td class="gene">PTEN</td><td>Binary</td>
+          <td>Group B contributor. Loss-of-function driven; H&amp;E signal subtle.</td>
+          <td><span class="pill">0.65 – 0.74</span></td>
+        </tr>
+        <tr>
+          <td class="gene">KRAS</td><td>Binary (aux)</td>
+          <td>Auxiliary regulariser; co-mutation patterns help PIK3CA prediction.</td>
+          <td><span class="pill">0.66 – 0.75</span></td>
+        </tr>
+        <tr>
+          <td class="gene">BRAF V600E</td><td>Binary (aux)</td>
+          <td>Auxiliary; strong morphologic signal (mucinous, MSI-H association).</td>
+          <td><span class="pill good">0.78 – 0.91</span></td>
+        </tr>
+        <tr>
+          <td class="gene">ALASCCA group</td><td>3-class</td>
+          <td>Direct clinical target. Pools A/B signals so sparse heads benefit.</td>
+          <td><span class="pill acc">macro 0.68 – 0.78</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- DECISION TREE -->
+  <h2>Inference decision tree</h2>
+  <div class="panel">
+    <svg viewBox="0 0 1100 240" width="100%" style="max-height:260px; display:block">
+      <defs>
+        <marker id="arr2" markerWidth="10" markerHeight="10" refX="8" refY="5"
+                orient="auto" markerUnits="strokeWidth">
+          <path d="M0,0 L10,5 L0,10 z" fill="#9aa3b6"/>
+        </marker>
+      </defs>
+      <g font-family="-apple-system, sans-serif" font-size="12" fill="#e7eaf0">
+        <!-- root -->
+        <rect x="40" y="20" width="200" height="56" rx="10" fill="#1e2230" stroke="#2a2f3d"/>
+        <text x="140" y="44" text-anchor="middle" font-weight="600">Group-A prob</text>
+        <text x="140" y="62" text-anchor="middle" fill="#9aa3b6">≥ 0.40 ?</text>
+
+        <!-- yes -->
+        <line x1="240" y1="48" x2="320" y2="48" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="280" y="40" text-anchor="middle" fill="#9aa3b6">yes</text>
+        <rect x="320" y="20" width="220" height="56" rx="10" fill="#1e2230" stroke="#ff8aa9"/>
+        <text x="430" y="44" text-anchor="middle" font-weight="600" fill="#ff8aa9">Group A</text>
+        <text x="430" y="62" text-anchor="middle" fill="#9aa3b6">PIK3CA hotspot suspected</text>
+
+        <!-- no -->
+        <line x1="140" y1="76" x2="140" y2="100" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="166" y="92" text-anchor="middle" fill="#9aa3b6">no</text>
+        <rect x="40" y="100" width="200" height="56" rx="10" fill="#1e2230" stroke="#2a2f3d"/>
+        <text x="140" y="124" text-anchor="middle" font-weight="600">Group-B prob ≥ 0.40</text>
+        <text x="140" y="142" text-anchor="middle" fill="#9aa3b6">or PIK3R1 ≥ 0.50 or PTEN ≥ 0.50 ?</text>
+
+        <line x1="240" y1="128" x2="320" y2="128" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="280" y="120" text-anchor="middle" fill="#9aa3b6">yes</text>
+        <rect x="320" y="100" width="220" height="56" rx="10" fill="#1e2230" stroke="#c08aff"/>
+        <text x="430" y="124" text-anchor="middle" font-weight="600" fill="#c08aff">Group B</text>
+        <text x="430" y="142" text-anchor="middle" fill="#9aa3b6">non-hotspot PI3K alteration</text>
+
+        <line x1="140" y1="156" x2="140" y2="180" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="166" y="172" text-anchor="middle" fill="#9aa3b6">no</text>
+        <rect x="40" y="180" width="200" height="50" rx="10" fill="#1e2230" stroke="#2a2f3d"/>
+        <text x="140" y="201" text-anchor="middle" font-weight="600">All signals &lt; 0.20 ?</text>
+
+        <line x1="240" y1="205" x2="320" y2="205" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="280" y="197" text-anchor="middle" fill="#9aa3b6">yes</text>
+        <rect x="320" y="180" width="220" height="50" rx="10" fill="#1e2230" stroke="#6b7280"/>
+        <text x="430" y="208" text-anchor="middle" font-weight="600" fill="#9aa3b6">Not eligible</text>
+
+        <line x1="540" y1="205" x2="620" y2="205" stroke="#9aa3b6" marker-end="url(#arr2)"/>
+        <text x="580" y="197" text-anchor="middle" fill="#9aa3b6">no</text>
+        <rect x="620" y="180" width="220" height="50" rx="10" fill="#1e2230" stroke="#ffb86b"/>
+        <text x="730" y="208" text-anchor="middle" font-weight="600" fill="#ffb86b">Indeterminate → NGS</text>
+
+        <!-- right side note -->
+        <rect x="620" y="20" width="440" height="136" rx="10" fill="#161922" stroke="#2a2f3d"/>
+        <text x="640" y="44" font-weight="600">Clinical use</text>
+        <text x="640" y="68" fill="#9aa3b6">• A/B → confirmatory NGS (PIK3CA / PIK3R1 / PTEN)</text>
+        <text x="640" y="86" fill="#9aa3b6">• If NGS confirms → discuss aspirin 160 mg × 3 yr</text>
+        <text x="640" y="104" fill="#9aa3b6">• Indeterminate → still send for NGS</text>
+        <text x="640" y="122" fill="#9aa3b6">• Not-eligible → standard care; don't add aspirin</text>
+        <text x="640" y="146" fill="#79e0a2" font-size="11">No prediction is, by itself, an indication for aspirin.</text>
+      </g>
+    </svg>
+  </div>
+
+  <!-- REPO MAP -->
+  <h2>Repository</h2>
+  <div class="panel mono" style="white-space:pre; overflow-x:auto;">pathomics/
+├── labels.py        ALASCCA Group A/B classification from MAF
+├── tiling.py        WSI tiling, tissue mask, Macenko stain norm
+├── features.py      UNI2 feature extraction
+├── model.py         Gated attention-MIL, multi-task heads
+├── dataset.py       Bag-of-features dataset + collate
+├── train.py         Multi-task training loop with patient-level CV
+└── alascca.py       Probability → eligibility decision
+
+scripts/
+├── 01_fetch_tcga.py       GDC API → slide manifest + open MAF
+├── 02_tile_slides.py      WSI → tiles
+├── 03_extract_features.py Tiles → UNI2 embeddings
+├── 04_train.py            Train multi-task model
+└── 05_predict.py          Inference + ALASCCA report</div>
+
+  <div class="footer">
+    Predictions from this pipeline are <strong>screening</strong>, not diagnostic.
+    Every positive call must be confirmed by NGS before any aspirin decision.
+    TCGA distribution shift may degrade performance on community-scanned slides;
+    external validation is essential before clinical use.
+  </div>
+
+</div>
+</body>
+</html>
